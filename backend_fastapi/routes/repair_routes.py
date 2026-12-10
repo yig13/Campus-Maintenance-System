@@ -287,6 +287,7 @@ async def update_repair_status(repair_id: str, payload: UpdateRepairStatus, curr
 
         updates = []
         values = []
+        effective_sla_due = existing["slaDueDate"]
 
         if payload.status is not None:
             updates.append("status = ?")
@@ -323,8 +324,11 @@ async def update_repair_status(repair_id: str, payload: UpdateRepairStatus, curr
                     sla_hours = {"urgent": 2, "high": 6, "normal": 24, "low": 48}
                     hours = sla_hours.get(payload.priority, 24)
                     new_sla = (datetime.now(timezone.utc) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+                    effective_sla_due = new_sla
                     updates.append("slaDueDate = ?")
                     values.append(new_sla)
+                    # A changed priority starts a fresh SLA window.
+                    updates.append("slaBreached = 0")
 
             # 管理员释放工单时按“重新提交”处理：重启响应 SLA 计时。
             if payload.status == "waiting" and payload.assignedTo == "":
@@ -332,9 +336,25 @@ async def update_repair_status(repair_id: str, payload: UpdateRepairStatus, curr
                     sla_hours = {"urgent": 2, "high": 6, "normal": 24, "low": 48}
                     hours = sla_hours.get(existing["priority"], 24)
                     new_sla = (datetime.now(timezone.utc) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+                    effective_sla_due = new_sla
                     updates.append("slaDueDate = ?")
                     values.append(new_sla)
                 updates.append("slaBreached = 0")
+
+        # Record whether the work itself reached a terminal service stage after
+        # its deadline. Later evaluation/closure updates updatedAt, so it cannot
+        # be used to infer SLA compliance reliably.
+        if payload.status in ("pending_evaluation", "closed") and effective_sla_due:
+            try:
+                due_at = datetime.fromisoformat(effective_sla_due.replace("Z", "+00:00"))
+                if due_at.tzinfo is None:
+                    due_at = due_at.replace(tzinfo=timezone.utc)
+                if datetime.now(timezone.utc) > due_at.astimezone(timezone.utc):
+                    updates.append("slaBreached = 1")
+            except ValueError:
+                # The SLA checker logs malformed timestamps; do not block the
+                # repair status transition because of legacy data.
+                pass
 
         updates.append("updatedAt = ?")
         values.append(now)

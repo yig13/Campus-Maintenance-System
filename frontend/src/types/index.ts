@@ -39,6 +39,8 @@ export interface RepairmanPerformance {
   name: string;
   userId?: string;
   repairCount: number;
+  pendingEvaluationCount: number;
+  closedCount: number;
   completedCount: number;
   avgRating: number | null;
   reviewCount: number;
@@ -50,6 +52,8 @@ export interface Stats {
   totalRequests: number;
   pendingRequests: number;
   inProgressRequests: number;
+  pendingEvaluationRequests: number;
+  closedRequests: number;
   completedRequests: number;
   rejectedRequests: number;
   totalUsers: number;

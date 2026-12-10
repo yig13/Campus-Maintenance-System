@@ -7,7 +7,7 @@ import { RepairRequest, User, Stats, ApiResponse, PaginatedApiResponse } from '.
 import { toast } from 'sonner';
 import {
   Wrench, ClipboardList, BarChart2, Users,
-  Star, CheckCircle, Clock,
+  Star, CheckCircle, Clock, XCircle,
   RefreshCw, Eye, Shield
 } from 'lucide-react';
 import { API, authFetch, readApiMessage } from '../../lib/api';
@@ -250,7 +250,8 @@ export default function AdminView({ token }: { token: string | null }) {
   const barData = stats ? [
     { name: t('status_waiting'), count: stats.pendingRequests, color: '#f59e0b' },
     { name: t('status_in_progress'), count: stats.inProgressRequests, color: '#8b5cf6' },
-    { name: t('status_completed'), count: stats.completedRequests, color: '#10b981' },
+    { name: t('status_pending_evaluation'), count: stats.pendingEvaluationRequests, color: '#f97316' },
+    { name: t('status_closed'), count: stats.closedRequests, color: '#10b981' },
     { name: t('status_rejected'), count: stats.rejectedRequests || 0, color: '#ef4444' }
   ] : [];
 
@@ -458,12 +459,14 @@ export default function AdminView({ token }: { token: string | null }) {
               {/* 报修统计 */}
               {statsTab === 'repairs' && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-3">
                     {[
                       { label: '总报修数', value: stats.totalRequests, color: 'bg-blue-50 text-blue-700', icon: ClipboardList },
-                      { label: '待接单', value: stats.pendingRequests, color: 'bg-yellow-50 text-yellow-700', icon: Clock },
-                      { label: '维修中', value: stats.inProgressRequests, color: 'bg-purple-50 text-purple-700', icon: Wrench },
-                      { label: '已完成', value: stats.completedRequests, color: 'bg-green-50 text-green-700', icon: CheckCircle },
+                      { label: t('status_waiting'), value: stats.pendingRequests, color: 'bg-yellow-50 text-yellow-700', icon: Clock },
+                      { label: t('status_in_progress'), value: stats.inProgressRequests, color: 'bg-purple-50 text-purple-700', icon: Wrench },
+                      { label: t('status_pending_evaluation'), value: stats.pendingEvaluationRequests, color: 'bg-orange-50 text-orange-700', icon: Clock },
+                      { label: t('status_closed'), value: stats.closedRequests, color: 'bg-green-50 text-green-700', icon: CheckCircle },
+                      { label: t('status_rejected'), value: stats.rejectedRequests || 0, color: 'bg-red-50 text-red-700', icon: XCircle },
                       { label: 'SLA达标率', value: stats.slaComplianceRate !== undefined ? `${(stats.slaComplianceRate * 100).toFixed(1)}%` : 'N/A', color: 'bg-emerald-50 text-emerald-700', icon: Shield },
                       { label: '平均完成耗时', value: stats.averageResponseTimeHours !== undefined ? `${stats.averageResponseTimeHours.toFixed(1)}h` : 'N/A', color: 'bg-indigo-50 text-indigo-700', icon: Clock },
                     ].map(({ label, value, color, icon: Icon }) => (
@@ -677,7 +680,9 @@ export default function AdminView({ token }: { token: string | null }) {
                                   </td>
                                   <td className="py-3 pr-3">
                                     <p className="font-semibold text-foreground">{p.repairCount} 单</p>
-                                    <p className="text-[10px] text-muted-foreground mt-0.5">已完成 {p.completedCount}</p>
+                                    <p className="text-[10px] text-muted-foreground mt-0.5">
+                                      待评价 {p.pendingEvaluationCount} · 已结案 {p.closedCount}
+                                    </p>
                                   </td>
                                   <td className="py-3 pr-3">
                                     {p.avgRating !== null ? (

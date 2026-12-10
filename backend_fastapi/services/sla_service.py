@@ -3,6 +3,15 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from database import get_db
+
+
+def _parse_utc(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
 def close_unrated_repairs(conn, now_utc: datetime, now_str: str):
     """24小时未评价的工单自动记5星并结案。"""
     pending = conn.execute("""
@@ -15,9 +24,7 @@ def close_unrated_repairs(conn, now_utc: datetime, now_str: str):
 
     for repair in pending:
         try:
-            pending_since = datetime.fromisoformat(repair["updatedAt"].replace("Z", "+00:00"))
-            if pending_since.tzinfo is None:
-                pending_since = pending_since.replace(tzinfo=timezone.utc)
+            pending_since = _parse_utc(repair["updatedAt"])
         except (ValueError, AttributeError):
             print(f"[Auto Evaluation] Invalid updatedAt for repair {repair['id']}")
             continue
@@ -73,9 +80,13 @@ async def check_sla_compliance():
             dorm_room = r["dormRoom"]
             admin_note = r["adminNote"]
 
+            if not created_str or not due_str:
+                print(f"[SLA Check] Missing SLA timestamps for repair {repair_id}")
+                continue
+
             try:
-                created_dt = datetime.fromisoformat(created_str.replace('Z', '+00:00'))
-                due_dt = datetime.fromisoformat(due_str.replace('Z', '+00:00'))
+                created_dt = _parse_utc(created_str)
+                due_dt = _parse_utc(due_str)
             except Exception as e:
                 print(f"[SLA Check] Time parse error for repair {repair_id}: {e}")
                 continue
@@ -87,8 +98,16 @@ async def check_sla_compliance():
             warning_threshold = total_duration_sec * 0.20
 
             # (A) 超期检测
-            if remaining_sec <= 0 and r["slaBreached"] == 0:
-                conn.execute("UPDATE repairs SET slaBreached = 1, updatedAt = ? WHERE id = ?", (now_str, repair_id))
+            if remaining_sec <= 0 and not r["slaBreached"]:
+                # Claim the breach atomically. Multiple API workers may run this loop;
+                # only the worker that flips the flag should emit notifications.
+                claimed = conn.execute(
+                    "UPDATE repairs SET slaBreached = 1 WHERE id = ? AND slaBreached = 0 "
+                    "AND status IN ('waiting', 'ready', 'in_progress') AND slaDueDate = ?",
+                    (repair_id, due_str),
+                )
+                if claimed.rowcount == 0:
+                    continue
 
                 # 1. 给报修用户发送加急通知
                 conn.execute(

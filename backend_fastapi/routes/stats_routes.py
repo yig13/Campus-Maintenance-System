@@ -23,14 +23,16 @@ def get_stats(_current_user: dict = Depends(require_admin)):
             SELECT COUNT(*) AS total,
                    SUM(CASE WHEN status = 'waiting' THEN 1 ELSE 0 END) AS pending,
                    SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress,
-                   SUM(CASE WHEN status IN ('pending_evaluation', 'closed') THEN 1 ELSE 0 END) AS completed,
+                   SUM(CASE WHEN status = 'pending_evaluation' THEN 1 ELSE 0 END) AS pending_evaluation,
+                   SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS closed,
                    SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) AS rejected
             FROM repairs
         """).fetchone()
-        total = repair_counts["total"] or 0
+        total_requests = repair_counts["total"] or 0
         pending = repair_counts["pending"] or 0
         in_progress = repair_counts["in_progress"] or 0
-        completed = repair_counts["completed"] or 0
+        pending_evaluation = repair_counts["pending_evaluation"] or 0
+        closed = repair_counts["closed"] or 0
         rejected = repair_counts["rejected"] or 0
         category_rows = conn.execute("SELECT category, COUNT(*) as count FROM repairs GROUP BY category").fetchall()
         building_rows = conn.execute(
@@ -56,13 +58,12 @@ def get_stats(_current_user: dict = Depends(require_admin)):
         trend_data = [{"date": r["date"], "count": r["count"]} for r in trend_rows]
 
         total_repairs = conn.execute("SELECT COUNT(*) FROM repairs").fetchone()[0]
-        breached_query = """
-            SELECT COUNT(*) FROM repairs
-            WHERE (status IN ('waiting', 'ready', 'in_progress') AND slaDueDate < ?)
-               OR (status IN ('pending_evaluation', 'closed') AND updatedAt > slaDueDate)
-        """
-        now_str = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
-        breached_repairs = conn.execute(breached_query, (now_str,)).fetchone()[0]
+        # slaBreached is latched when the deadline passes or the repair is
+        # completed after its deadline. updatedAt is intentionally not used:
+        # evaluation/closure also changes it and can falsely mark timely work late.
+        breached_repairs = conn.execute(
+            "SELECT COUNT(*) FROM repairs WHERE status != 'rejected' AND COALESCE(slaBreached, 0) = 1"
+        ).fetchone()[0]
         sla_compliance_rate = 1.0
         if total_repairs > 0:
             sla_compliance_rate = (total_repairs - breached_repairs) / total_repairs
@@ -93,11 +94,11 @@ def get_stats(_current_user: dict = Depends(require_admin)):
             """
             SELECT u.id, u.name, u.studentId AS userId,
                    COUNT(r.id) AS repairCount,
-                   COALESCE(SUM(CASE WHEN r.status IN ('closed', 'pending_evaluation') THEN 1 ELSE 0 END), 0) AS completedCount,
+                   COALESCE(SUM(CASE WHEN r.status = 'pending_evaluation' THEN 1 ELSE 0 END), 0) AS pendingEvaluationCount,
+                   COALESCE(SUM(CASE WHEN r.status = 'closed' THEN 1 ELSE 0 END), 0) AS closedCount,
                    AVG(CASE WHEN r.status IN ('closed', 'pending_evaluation')
                             THEN (julianday(r.updatedAt) - julianday(r.createdAt)) * 24 END) AS avgRepairHours,
-                   COALESCE(SUM(CASE WHEN (r.status IN ('waiting', 'ready', 'in_progress') AND r.slaDueDate < ?)
-                                      OR (r.status IN ('pending_evaluation', 'closed') AND r.updatedAt > r.slaDueDate)
+                   COALESCE(SUM(CASE WHEN r.status != 'rejected' AND COALESCE(r.slaBreached, 0) = 1
                                  THEN 1 ELSE 0 END), 0) AS breachedCount
             FROM users u
             LEFT JOIN repairs r ON r.assignedTo = u.id
@@ -105,7 +106,6 @@ def get_stats(_current_user: dict = Depends(require_admin)):
             GROUP BY u.id, u.name, u.studentId
             ORDER BY repairCount DESC, u.name ASC
             """,
-            (now_str,),
         ).fetchall()
 
         rating_rows = conn.execute(
@@ -131,7 +131,9 @@ def get_stats(_current_user: dict = Depends(require_admin)):
                 "name": row["name"],
                 "userId": row["userId"],
                 "repairCount": total,
-                "completedCount": row["completedCount"] or 0,
+                "pendingEvaluationCount": row["pendingEvaluationCount"] or 0,
+                "closedCount": row["closedCount"] or 0,
+                "completedCount": row["closedCount"] or 0,
                 "avgRating": round(float(review["avgRating"]), 2) if review and review["avgRating"] is not None else None,
                 "reviewCount": review["reviewCount"] if review else 0,
                 "avgRepairHours": round(float(row["avgRepairHours"]), 2) if row["avgRepairHours"] is not None else None,
@@ -143,10 +145,13 @@ def get_stats(_current_user: dict = Depends(require_admin)):
     category_stats = [{"category": r["category"], "count": r["count"]} for r in category_rows]
     building_stats = [{"building": r["building"], "count": r["count"]} for r in building_rows]
     stats_data = {
-            "totalRequests": total,
+            "totalRequests": total_requests,
             "pendingRequests": pending,
             "inProgressRequests": in_progress,
-            "completedRequests": completed,
+            "pendingEvaluationRequests": pending_evaluation,
+            "closedRequests": closed,
+            # Keep this field for older consumers; completed now means finally closed.
+            "completedRequests": closed,
             "rejectedRequests": rejected,
             "totalUsers": total_users,
             "userCount": user_count,
