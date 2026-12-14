@@ -249,6 +249,7 @@ export default function AdminView({ token }: { token: string | null }) {
 
   const barData = stats ? [
     { name: t('status_waiting'), count: stats.pendingRequests, color: '#f59e0b' },
+    { name: t('status_ready'), count: stats.readyRequests, color: '#3b82f6' },
     { name: t('status_in_progress'), count: stats.inProgressRequests, color: '#8b5cf6' },
     { name: t('status_pending_evaluation'), count: stats.pendingEvaluationRequests, color: '#f97316' },
     { name: t('status_closed'), count: stats.closedRequests, color: '#10b981' },
@@ -434,21 +435,26 @@ export default function AdminView({ token }: { token: string | null }) {
       {tab === 'stats' && (
         <div className="space-y-6">
           {/* Stats sub-tabs */}
-          <div className="flex gap-1 bg-muted rounded-xl p-1">
-            {([
+          <section className="space-y-3">
+            <h3 className="text-base font-bold text-foreground">
+              {language === 'zh' ? '统计分类' : 'Statistics'}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {([
               ['repairs', language === 'zh' ? '报修统计' : 'Repair Stats', ClipboardList],
               ['people', language === 'zh' ? '绩效统计' : 'Users & Repairmen', Users],
               ['parts', language === 'zh' ? '备件统计' : 'Parts Stats', Wrench],
             ] as const).map(([key, label, Icon]) => (
               <button key={key} onClick={() => setStatsTab(key)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-1.5 sm:px-3 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition ${
-                  statsTab === key ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition ${
+                  statsTab === key ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground'
                 }`}>
                 <Icon className="w-4 h-4 shrink-0" />
                 <span>{label}</span>
               </button>
             ))}
-          </div>
+            </div>
+          </section>
 
           {!stats ? (
             <div className="flex items-center justify-center py-16">
@@ -459,10 +465,11 @@ export default function AdminView({ token }: { token: string | null }) {
               {/* 报修统计 */}
               {statsTab === 'repairs' && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-3">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
                     {[
                       { label: '总报修数', value: stats.totalRequests, color: 'bg-blue-50 text-blue-700', icon: ClipboardList },
                       { label: t('status_waiting'), value: stats.pendingRequests, color: 'bg-yellow-50 text-yellow-700', icon: Clock },
+                      { label: t('status_ready'), value: stats.readyRequests, color: 'bg-blue-50 text-blue-700', icon: Clock },
                       { label: t('status_in_progress'), value: stats.inProgressRequests, color: 'bg-purple-50 text-purple-700', icon: Wrench },
                       { label: t('status_pending_evaluation'), value: stats.pendingEvaluationRequests, color: 'bg-orange-50 text-orange-700', icon: Clock },
                       { label: t('status_closed'), value: stats.closedRequests, color: 'bg-green-50 text-green-700', icon: CheckCircle },
@@ -470,10 +477,10 @@ export default function AdminView({ token }: { token: string | null }) {
                       { label: 'SLA达标率', value: stats.slaComplianceRate !== undefined ? `${(stats.slaComplianceRate * 100).toFixed(1)}%` : 'N/A', color: 'bg-emerald-50 text-emerald-700', icon: Shield },
                       { label: '平均完成耗时', value: stats.averageResponseTimeHours !== undefined ? `${stats.averageResponseTimeHours.toFixed(1)}h` : 'N/A', color: 'bg-indigo-50 text-indigo-700', icon: Clock },
                     ].map(({ label, value, color, icon: Icon }) => (
-                      <div key={label} className={`rounded-2xl p-4 ${color}`}>
+                      <div key={label} className={`min-w-0 rounded-2xl p-3 sm:p-4 ${color}`}>
                         <Icon className="w-5 h-5 mb-2" />
-                        <p className="text-2xl font-bold">{value}</p>
-                        <p className="text-xs font-medium mt-0.5">{label}</p>
+                        <p className="text-xl sm:text-2xl font-bold leading-tight break-words">{value}</p>
+                        <p className="text-xs font-medium mt-1 leading-snug break-words">{label}</p>
                       </div>
                     ))}
                   </div>

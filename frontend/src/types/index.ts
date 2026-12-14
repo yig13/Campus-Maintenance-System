@@ -51,6 +51,7 @@ export interface RepairmanPerformance {
 export interface Stats {
   totalRequests: number;
   pendingRequests: number;
+  readyRequests: number;
   inProgressRequests: number;
   pendingEvaluationRequests: number;
   closedRequests: number;

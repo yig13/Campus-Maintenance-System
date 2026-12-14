@@ -2,15 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Wrench } from 'lucide-react';
+import { Wrench } from 'lucide-react';
 import { API } from '../../lib/api';
 
 export default function Login() {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [userId, setUserId] = useState('');
+  const [userId, setUserId] = useState(() => localStorage.getItem('rememberedUserId') || '');
+  const [rememberUserId, setRememberUserId] = useState(() => Boolean(localStorage.getItem('rememberedUserId')));
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -36,6 +36,11 @@ export default function Login() {
       });
       const data = await res.json() as { status: string; token: string; user?: { name: string; role: string }; message?: string; detail?: string };
       if (data.status === 'success' && data.token) {
+        if (rememberUserId) {
+          localStorage.setItem('rememberedUserId', userId.trim());
+        } else {
+          localStorage.removeItem('rememberedUserId');
+        }
         login(data.token);
         localStorage.setItem('userName', data.user?.name || '');
         toast.success('登录成功');
@@ -62,11 +67,13 @@ export default function Login() {
             <p className="text-muted-foreground mt-1">登录您的账户</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form id="login-form" name="login" method="post" action={API.AUTH.LOGIN} onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">学号/工号</label>
               <input
                 type="text"
+                name="username"
+                autoComplete="username"
                 required
                 value={userId}
                 onChange={(e) => setUserId(e.target.value)}
@@ -76,24 +83,29 @@ export default function Login() {
             </div>
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">密码</label>
-              <div className="relative">
+              <div>
                 <input
-                  type={showPassword ? 'text' : 'password'}
+                  type="password"
+                  name="password"
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="请输入密码"
-                  className="w-full px-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition pr-12"
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
               </div>
             </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={rememberUserId}
+                onChange={(e) => setRememberUserId(e.target.checked)}
+                className="h-4 w-4 rounded border-border accent-primary"
+              />
+              记住账号（学工号）
+            </label>
 
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">

@@ -22,6 +22,7 @@ def get_stats(_current_user: dict = Depends(require_admin)):
         repair_counts = conn.execute("""
             SELECT COUNT(*) AS total,
                    SUM(CASE WHEN status = 'waiting' THEN 1 ELSE 0 END) AS pending,
+                   SUM(CASE WHEN status = 'ready' THEN 1 ELSE 0 END) AS ready,
                    SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress,
                    SUM(CASE WHEN status = 'pending_evaluation' THEN 1 ELSE 0 END) AS pending_evaluation,
                    SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS closed,
@@ -30,6 +31,7 @@ def get_stats(_current_user: dict = Depends(require_admin)):
         """).fetchone()
         total_requests = repair_counts["total"] or 0
         pending = repair_counts["pending"] or 0
+        ready = repair_counts["ready"] or 0
         in_progress = repair_counts["in_progress"] or 0
         pending_evaluation = repair_counts["pending_evaluation"] or 0
         closed = repair_counts["closed"] or 0
@@ -147,6 +149,7 @@ def get_stats(_current_user: dict = Depends(require_admin)):
     stats_data = {
             "totalRequests": total_requests,
             "pendingRequests": pending,
+            "readyRequests": ready,
             "inProgressRequests": in_progress,
             "pendingEvaluationRequests": pending_evaluation,
             "closedRequests": closed,

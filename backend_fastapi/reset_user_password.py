@@ -32,6 +32,27 @@ def main() -> int:
         print(f"Database file does not exist: {database_path}")
         return 1
 
+    try:
+        with sqlite3.connect(database_path, timeout=10.0) as connection:
+            connection.row_factory = sqlite3.Row
+            users = connection.execute(
+                "SELECT id, name FROM users WHERE studentId = ?",
+                (student_id,),
+            ).fetchall()
+    except sqlite3.Error as error:
+        print(f"Database error: {error}")
+        return 1
+
+    if len(users) != 1:
+        print(f"Expected one account for studentId={student_id}; found {len(users)}. No changes made.")
+        return 1
+
+    user = users[0]
+    print(f"Account found: {user['name']} (studentId={student_id})")
+    if input("Confirm password reset for this account? [y/N]: ").strip().lower() not in {"y", "yes"}:
+        print("Password reset cancelled.")
+        return 0
+
     password = getpass.getpass("New password (6-10 chars, upper/lowercase and number): ")
     confirmation = getpass.getpass("Confirm new password: ")
     if not PASSWORD_PATTERN.fullmatch(password):
@@ -43,22 +64,16 @@ def main() -> int:
 
     try:
         with sqlite3.connect(database_path, timeout=10.0) as connection:
-            connection.row_factory = sqlite3.Row
-            users = connection.execute(
-                "SELECT id, name FROM users WHERE studentId = ?",
-                (student_id,),
-            ).fetchall()
-            if len(users) != 1:
-                print(f"Expected one account for studentId={student_id}; found {len(users)}. No changes made.")
+            hashed_password = PASSWORD_CONTEXT.hash(password)
+            result = connection.execute(
+                "UPDATE users SET password = ? WHERE id = ?",
+                (hashed_password, user["id"]),
+            )
+            if result.rowcount != 1:
+                print("Account changed or was removed before the update. No password was reset.")
                 return 1
 
-            hashed_password = PASSWORD_CONTEXT.hash(password)
-            connection.execute(
-                "UPDATE users SET password = ? WHERE id = ?",
-                (hashed_password, users[0]["id"]),
-            )
-
-        print(f"Password reset successfully for {users[0]['name']} (studentId={student_id}).")
+        print(f"Password reset successfully for {user['name']} (studentId={student_id}).")
         return 0
     except sqlite3.Error as error:
         print(f"Database error: {error}")

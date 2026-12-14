@@ -135,7 +135,7 @@ python -m venv .venv
 
 ```bash
 # Windows PowerShell
-.venv\Scripts\Activate.ps1
+.venv\Scripts\activate
 
 # macOS/Linux
 source .venv/bin/activate
