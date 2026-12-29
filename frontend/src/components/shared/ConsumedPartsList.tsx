@@ -10,11 +10,9 @@ interface ConsumedPartsListProps {
 
 export default function ConsumedPartsList({ repairId, token, status }: ConsumedPartsListProps) {
   const [parts, setParts] = useState<RepairPart[]>([]);
-  const [loading, setLoading] = useState(false);
 
   const loadParts = useCallback(async () => {
     if (!token) return;
-    setLoading(true);
     try {
       const res = await authFetch(API.PARTS.REPAIR_PARTS(repairId), token);
       const data = await res.json() as ApiResponse<RepairPart[]>;
@@ -23,8 +21,6 @@ export default function ConsumedPartsList({ repairId, token, status }: ConsumedP
       }
     } catch (err) {
       console.error('Failed to load consumed parts:', err);
-    } finally {
-      setLoading(false);
     }
   }, [repairId, token]);
 

@@ -15,11 +15,6 @@ export function tPriority(priority: string, t: (key: keyof typeof translations.z
   return t(`priority_${priority}` as keyof typeof translations.zh);
 }
 
-// ─── Status helpers ───────────────────────────────────────────────────────────
-export const STATUS_LABEL: Record<string, string> = {
-  waiting: '待接单', ready: '已接单', in_progress: '维修中',
-  pending_evaluation: '待评价', closed: '已结案', rejected: '已拒绝',
-};
 export const DORM_BUILDING_GROUPS: { group: string; options: string[] }[] = [
   { group: '学生公寓', options: Array.from({ length: 10 }, (_, i) => `公寓${i + 1}栋`) },
   {
@@ -31,7 +26,6 @@ export const DORM_BUILDING_GROUPS: { group: string; options: string[] }[] = [
     ],
   },
 ];
-export const DORM_BUILDINGS = DORM_BUILDING_GROUPS.flatMap((g) => g.options);
 export const STATUS_COLOR: Record<string, string> = {
   waiting: 'bg-orange-100 text-orange-800',
   ready: 'bg-blue-100 text-blue-800',
@@ -91,23 +85,10 @@ export const CATEGORY_DISPLAY_GROUP: Record<string, 'general' | 'hotWater' | 'ap
   water: 'hotWater', electricity: 'appliance', furniture: 'general',
   network: 'other', other: 'other',
 };
-export const CATEGORY_TO_SKILL: Record<string, string> = {
-  sink: 'water', cistern: 'water', leak: 'water', toilet_clog: 'water',
-  cold_faucet: 'water', cold_pipe: 'water', shower: 'water', heat_pump: 'water',
-  lamp: 'electricity', trip: 'electricity', outlet: 'electricity', switch: 'electricity', ac: 'electricity',
-  wardrobe: 'furniture', bed: 'furniture', desk: 'furniture', lock: 'furniture',
-  ceiling: 'furniture', floor_tile: 'furniture', wall: 'furniture', door_frame: 'furniture',
-  glass_window: 'furniture', curtain: 'furniture', screen_window: 'furniture', drying_rack: 'furniture',
-  projector: 'office', computer: 'office', monitor: 'office', keyboard: 'office', mouse: 'office', speakers: 'office', screen: 'office',
-  other_item: 'other',
-};
 export const REPAIRMAN_SKILL_OPTIONS = ['furniture', 'water', 'electricity', 'other', 'office'] as const;
 export const CATEGORY_LABEL: Record<string, string> = {
   water: '热水类', electricity: '家电类', furniture: '综合类', office: '教学办公类',
   other: '其他类',
-};
-export const PRIORITY_LABEL: Record<string, string> = {
-  low: '低', normal: '普通', high: '高', urgent: '紧急',
 };
 export const PRIORITY_COLOR: Record<string, string> = {
   low: 'bg-gray-100 text-gray-700',

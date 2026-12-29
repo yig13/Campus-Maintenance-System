@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Lock, X } from 'lucide-react';
+import { Shield, Lock } from 'lucide-react';
 import { API, authFetch } from '../../lib/api';
 import { toast } from 'sonner';
 import { User, ApiResponse } from '../../types';

@@ -29,6 +29,9 @@ def init_db():
             dormBuilding TEXT,
             dormRoom TEXT,
             phone TEXT,
+            wechatOpenId TEXT,
+            wechatMpOpenId TEXT,
+            wechatUnionId TEXT,
             skills TEXT,
             createdAt TEXT NOT NULL
         )
@@ -130,6 +133,9 @@ def _create_query_indexes(conn: sqlite3.Connection):
     """Add indexes for the list, dashboard, notification, and SLA queries."""
     conn.executescript("""
         CREATE INDEX IF NOT EXISTS idx_users_student_id ON users(studentId);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_users_wechat_openid ON users(wechatOpenId) WHERE wechatOpenId IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_users_wechat_mp_openid ON users(wechatMpOpenId) WHERE wechatMpOpenId IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_users_wechat_unionid ON users(wechatUnionId) WHERE wechatUnionId IS NOT NULL;
         CREATE INDEX IF NOT EXISTS idx_users_role_created ON users(role, createdAt DESC);
         CREATE INDEX IF NOT EXISTS idx_repairs_student_created ON repairs(studentId, createdAt DESC);
         CREATE INDEX IF NOT EXISTS idx_repairs_assignee_status_due ON repairs(assignedTo, status, slaDueDate);
@@ -153,6 +159,12 @@ def migration_add_columns(conn: sqlite3.Connection):
             conn.execute("ALTER TABLE users ADD COLUMN skills TEXT")
         if 'dormBuilding' not in user_columns:
             conn.execute("ALTER TABLE users ADD COLUMN dormBuilding TEXT")
+        if 'wechatOpenId' not in user_columns:
+            conn.execute("ALTER TABLE users ADD COLUMN wechatOpenId TEXT")
+        if 'wechatMpOpenId' not in user_columns:
+            conn.execute("ALTER TABLE users ADD COLUMN wechatMpOpenId TEXT")
+        if 'wechatUnionId' not in user_columns:
+            conn.execute("ALTER TABLE users ADD COLUMN wechatUnionId TEXT")
         # 检查 rating 字段是否存在
         columns = [row[1] for row in conn.execute("PRAGMA table_info(repairs)").fetchall()]
         if 'dormFloor' not in columns:

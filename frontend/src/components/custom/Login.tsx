@@ -1,24 +1,70 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { toast } from 'sonner';
-import { Wrench } from 'lucide-react';
 import { API } from '../../lib/api';
+import WechatLogin from './WechatLogin';
 
 export default function Login() {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [userId, setUserId] = useState(() => localStorage.getItem('rememberedUserId') || '');
   const [rememberUserId, setRememberUserId] = useState(() => Boolean(localStorage.getItem('rememberedUserId')));
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const handledWechatCallback = useRef<string | null>(null);
 
   useEffect(() => {
     if (isAuthenticated === true) {
       navigate('/dashboard', { replace: true });
     }
   }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const state = params.get('state');
+    if (!code || !state) return;
+    const callbackKey = `${code}:${state}`;
+    if (handledWechatCallback.current === callbackKey) return;
+    handledWechatCallback.current = callbackKey;
+    const oauthProvider = sessionStorage.getItem('wechatOAuthProvider');
+    const expectedState = sessionStorage.getItem('wechatOAuthState');
+    sessionStorage.removeItem('wechatOAuthState');
+    if (!expectedState || state !== expectedState) {
+      if (oauthProvider === 'official_account') sessionStorage.setItem('wechatForceQrFallback', '1');
+      sessionStorage.removeItem('wechatOAuthProvider');
+      setError('微信登录状态校验失败，请重新发起登录');
+      window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+      return;
+    }
+    window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+    setLoading(true);
+    void fetch(API.AUTH.WECHAT_EXCHANGE, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, state }),
+    }).then(async (response) => {
+      const data = await response.json() as { success: boolean; status?: string; token?: string; user?: { name: string }; pendingToken?: string; detail?: string };
+      if (!response.ok || !data.success) throw new Error(data.detail || '微信登录失败');
+      sessionStorage.removeItem('wechatOAuthProvider');
+      if (data.status === 'unbound' && data.pendingToken) {
+        navigate('/wechat/bind', { replace: true, state: { pendingToken: data.pendingToken } });
+        return;
+      }
+      if (data.token) {
+        login(data.token);
+        localStorage.setItem('userName', data.user?.name || '');
+        navigate('/dashboard', { replace: true });
+      }
+    }).catch((reason: unknown) => {
+      if (oauthProvider === 'official_account') {
+        sessionStorage.setItem('wechatForceQrFallback', '1');
+        sessionStorage.removeItem('wechatOAuthProvider');
+      }
+      setError(reason instanceof Error ? reason.message : '微信登录失败');
+    }).finally(() => setLoading(false));
+  }, [location.search, login, navigate]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,10 +107,9 @@ export default function Login() {
         <div className="bg-white rounded-2xl shadow-xl p-8">
           <div className="flex flex-col items-center mb-8">
             <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-4">
-              <Wrench className="w-8 h-8 text-white" />
+              <img src="/app-logo.png" alt="通航后勤报修" className="h-16 w-16 rounded-2xl object-cover" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">后勤报修平台</h1>
-            <p className="text-muted-foreground mt-1">登录您的账户</p>
+            <h1 className="text-2xl font-bold text-foreground">通航后勤报修</h1>
           </div>
 
           <form id="login-form" name="login" method="post" action={API.AUTH.LOGIN} onSubmit={handleSubmit} className="space-y-4">
@@ -121,6 +166,8 @@ export default function Login() {
               {loading ? '登录中...' : '登录'}
             </button>
           </form>
+
+          <WechatLogin />
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             还没有账户？{' '}

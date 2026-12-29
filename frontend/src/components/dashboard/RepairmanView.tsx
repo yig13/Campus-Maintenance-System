@@ -3,12 +3,11 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { formatRepairLocation } from '../../lib/repairLocation';
 import { authFetch, API, readApiMessage } from '../../lib/api';
 import { toast } from 'sonner';
-import { RepairRequest, Part, ApiResponse } from '../../types';
+import { RepairRequest, ApiResponse } from '../../types';
 import {
   Wrench, Star, RefreshCw, Clock, CheckCircle, BarChart2
 } from 'lucide-react';
 import { Badge, SlaBadge } from '../shared/StatusBadge';
-// import ConsumedPartsList from '../shared/ConsumedPartsList'; // 暂时隐藏物料消耗展示。
 import RepairDetailModal from '../shared/RepairDetailModal';
 import Pagination from '../custom/Pagination';
 import { tCat, tStatus, tPriority, STATUS_COLOR, PRIORITY_COLOR } from '../shared/constants';
@@ -27,10 +26,6 @@ export default function RepairmanView({ token }: { token: string | null }) {
   const [tasksTotal, setTasksTotal] = useState(0);
   const [statusCounts, setStatusCounts] = useState({ waiting: 0, ready: 0, in_progress: 0, completed: 0, averageRating: 0, ratingCount: 0, totalAssigned: 0 });
   const tasksPageSize = 20;
-
-  // parts state
-  const [inventoryParts, setInventoryParts] = useState<Part[]>([]);
-  const [selectedParts, setSelectedParts] = useState<{ [partId: string]: number }>({});
 
   const loadTasks = useCallback(async () => {
     setLoading(true);
@@ -51,22 +46,9 @@ export default function RepairmanView({ token }: { token: string | null }) {
     finally { setLoading(false); }
   }, [token, language, tasksPage, tasksPageSize, taskStatusFilter]);
 
-  const loadInventoryParts = useCallback(async () => {
-    if (!token) return;
-    try {
-      const res = await authFetch(API.PARTS.LIST, token);
-      const data = await res.json() as ApiResponse<Part[]>;
-      if (data.success) setInventoryParts(data.data);
-    } catch (err) {
-      console.error('Failed to load inventory parts:', err);
-    }
-  }, [token]);
-
   useEffect(() => {
     loadTasks();
-    // 物料消耗界面暂时隐藏，保留库存加载函数以便后续恢复。
-    // loadInventoryParts();
-  }, [loadTasks, loadInventoryParts]);
+  }, [loadTasks]);
 
   useEffect(() => {
     if (tab !== 'tasks') return;
@@ -90,10 +72,7 @@ export default function RepairmanView({ token }: { token: string | null }) {
         toast.success(language === 'zh' ? '任务状态已更新' : 'Task status updated');
         setSelected(null);
         setWorkNote('');
-        setSelectedParts({});
         loadTasks();
-        // 物料消耗界面暂时隐藏，完成工单后无需刷新库存。
-        // loadInventoryParts();
       } else {
         toast.error(data.message || await readApiMessage(res, language === 'zh' ? '更新失败' : 'Failed to update'));
       }
@@ -234,69 +213,8 @@ export default function RepairmanView({ token }: { token: string | null }) {
                   <div className="space-y-3">
                     {task.status !== 'rejected' && task.status !== 'pending_evaluation' && task.status !== 'closed' && (
                       <>
-                        {/* 暂时隐藏维修记录输入，提交完成时由 updateTask 传默认值。
-                        {task.status === 'in_progress' && <textarea value={workNote} onChange={(e) => setWorkNote(e.target.value)}
-                          rows={2} placeholder="填写维修记录（必填，至少5个字）"
-                          className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm resize-none" />}
-                        */}
-
-                        {/* 暂时隐藏备件选择器，保留代码以便后续恢复。
-                        {task.status === 'in_progress' && <div className="bg-muted/30 border border-border rounded-xl p-3">
-                          <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1">
-                            <Wrench className="w-3.5 h-3.5 text-primary" />
-                            登记消耗配件物料（完工时生效，可选）
-                          </p>
-                          {inventoryParts.length === 0 ? (
-                            <p className="text-xs text-muted-foreground text-center py-2">无库存配件备件可用</p>
-                          ) : (
-                            <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                              {inventoryParts.map((part) => {
-                                const currentQty = selectedParts[part.id] || 0;
-                                return (
-                                  <div key={part.id} className="flex items-center justify-between text-xs">
-                                    <div className="flex flex-col">
-                                      <span className="font-medium">{part.name}</span>
-                                      <span className="text-[10px] text-muted-foreground">单价: ￥{part.price.toFixed(2)} | 库存: {part.stock}</span>
-                                    </div>
-                                    <div className="flex items-center gap-1.5">
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          if (currentQty > 0) {
-                                            setSelectedParts(p => ({ ...p, [part.id]: currentQty - 1 }));
-                                          }
-                                        }}
-                                        disabled={currentQty === 0}
-                                        className="w-5 h-5 rounded border border-border flex items-center justify-center bg-white hover:bg-muted font-bold disabled:opacity-50 select-none"
-                                      >
-                                        -
-                                      </button>
-                                      <span className="w-5 text-center font-bold text-foreground">{currentQty}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          if (currentQty < part.stock) {
-                                            setSelectedParts(p => ({ ...p, [part.id]: currentQty + 1 }));
-                                          } else {
-                                            toast.error(`不能超过库存剩余数量 (${part.stock})`);
-                                          }
-                                        }}
-                                        disabled={part.stock === 0}
-                                        className="w-5 h-5 rounded border border-border flex items-center justify-center bg-white hover:bg-muted font-bold disabled:opacity-50 select-none"
-                                      >
-                                        +
-                                      </button>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>}
-                        */}
-
                         <div className="flex gap-2">
-                          <button onClick={() => { setSelected(null); setWorkNote(''); setSelectedParts({}); }}
+                          <button onClick={() => { setSelected(null); setWorkNote(''); }}
                             className="flex-1 py-2 rounded-xl border border-border text-foreground text-sm hover:bg-muted transition">{t('cancel')}</button>
                           {task.status === 'waiting' && (
                             <button onClick={() => updateTask(task.id, 'ready')} disabled={updating}
@@ -317,10 +235,7 @@ export default function RepairmanView({ token }: { token: string | null }) {
                         </div>
                       </>
                     )}
-                    {/* 暂时隐藏物料消耗展示，保留代码以便后续恢复。
-                    <ConsumedPartsList repairId={task.id} token={token} status={task.status} />
-                    */}
-                    <button onClick={() => { setSelected(null); setWorkNote(''); setSelectedParts({}); }}
+                    <button onClick={() => { setSelected(null); setWorkNote(''); }}
                       className="w-full py-2 rounded-xl border border-border text-foreground text-sm hover:bg-muted transition mt-2">
                       {language === 'zh' ? '收起' : 'Collapse'}
                     </button>

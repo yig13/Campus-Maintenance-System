@@ -2,7 +2,6 @@ import React, { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { User, ApiResponse } from '../types';
-import { toast } from 'sonner';
 import {
   Wrench, Home, BarChart2, LogOut,
   RefreshCw
@@ -52,24 +51,6 @@ export default function Index() {
   const roleLabel = displayProfile.role === 'user' ? t('role_user') : displayProfile.role === 'repairman' ? t('role_repairman') : t('role_admin');
   const roleColor = displayProfile.role === 'admin' ? 'bg-purple-100 text-purple-700' : displayProfile.role === 'repairman' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700';
 
-  const showProfile = () => {
-    toast(
-      <div className="flex flex-col gap-1 text-sm font-medium">
-        <p className="font-bold text-foreground text-base border-b border-border/50 pb-1 mb-1">👤 个人资料</p>
-        <p className="text-muted-foreground"><span className="text-foreground font-semibold">姓名：</span>{displayProfile.name}</p>
-        <p className="text-muted-foreground"><span className="text-foreground font-semibold">身份：</span>{roleLabel}</p>
-        {displayProfile.userId && <p className="text-muted-foreground"><span className="text-foreground font-semibold">学号/工号：</span>{displayProfile.userId}</p>}
-        {displayProfile.dormBuilding && <p className="text-muted-foreground"><span className="text-foreground font-semibold">楼栋：</span>{displayProfile.dormBuilding}</p>}
-        {displayProfile.dormRoom && <p className="text-muted-foreground"><span className="text-foreground font-semibold">宿舍：</span>{displayProfile.dormRoom}</p>}
-        {displayProfile.phone && <p className="text-muted-foreground"><span className="text-foreground font-semibold">电话：</span>{displayProfile.phone}</p>}
-      </div>,
-      {
-        duration: 4000,
-        className: "bg-white border border-border/80 rounded-2xl shadow-xl p-4",
-      }
-    );
-  };
-
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -80,8 +61,8 @@ export default function Index() {
             className="flex items-center gap-2 sm:gap-3 cursor-pointer select-none group min-w-0"
             title={language === 'zh' ? '刷新工作台' : 'Refresh dashboard'}
           >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 bg-primary rounded-xl flex items-center justify-center group-hover:scale-105 active:scale-95 transition">
-              <Wrench className="w-5 h-5 text-white" />
+            <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 overflow-hidden rounded-xl group-hover:scale-105 active:scale-95 transition">
+              <img src="/app-logo.png" alt="" className="h-full w-full object-cover" />
             </div>
             <div className="min-w-0">
               <h1 className="font-bold text-sm sm:text-base text-foreground leading-tight group-hover:text-primary transition truncate">{t('title')}</h1>

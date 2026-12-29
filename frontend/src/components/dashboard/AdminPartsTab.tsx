@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { authFetch, API } from '../../lib/api';
 import { toast } from 'sonner';
 import { Part, ApiResponse } from '../../types';
-import { Plus, Edit2, Trash2, RefreshCw, X, Check } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 
 export default function AdminPartsTab({ token }: { token: string | null }) {
   const [parts, setParts] = useState<Part[]>([]);

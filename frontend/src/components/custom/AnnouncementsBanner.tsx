@@ -55,7 +55,7 @@ export default function AnnouncementsBanner({ token, role }: { token: string | n
       } else {
         toast.error(data.message || '发布失败');
       }
-    } catch (e) {
+    } catch {
       toast.error('网络错误');
     }
   };
@@ -71,7 +71,7 @@ export default function AnnouncementsBanner({ token, role }: { token: string | n
         }
         loadAnnouncements();
       }
-    } catch (e) {
+    } catch {
       toast.error('删除失败');
     }
   };

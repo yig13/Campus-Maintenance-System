@@ -1,6 +1,6 @@
 export const translations = {
   zh: {
-    title: '后勤报修平台',
+    title: '通航后勤报修',
     subtitle: '在线报修 · 实时追踪',
     welcome: '欢迎回来',
     logout: '退出',
@@ -153,7 +153,7 @@ export const translations = {
 
   },
   en: {
-    title: 'Facilities Maintenance Platform',
+    title: 'Tonghang Maintenance',
     subtitle: 'Online Reporting · Real-time Tracking',
     welcome: 'Welcome back',
     logout: 'Logout',

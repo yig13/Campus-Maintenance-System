@@ -62,4 +62,3 @@ SKILL_LABELS = {
 VALID_REPAIRMAN_SKILLS = set(SKILL_LABELS)
 
 VALID_CATEGORIES = set(CATEGORY_TO_SKILL.keys())
-LEGACY_CATEGORIES = {"water", "electricity", "furniture", "other"}

@@ -9,6 +9,11 @@ export const API = {
     LOGIN: `${API_BASE_URL}/api/login`,
     SIGNUP: `${API_BASE_URL}/api/register`,
     ME: `${API_BASE_URL}/api/users/me`,
+    WECHAT_CONFIG: `${API_BASE_URL}/api/auth/wechat/config`,
+    WECHAT_OFFICIAL_ACCOUNT_AUTHORIZE: `${API_BASE_URL}/api/auth/wechat/official-account/authorize`,
+    WECHAT_EXCHANGE: `${API_BASE_URL}/api/auth/wechat/exchange`,
+    WECHAT_SEARCH: `${API_BASE_URL}/api/auth/wechat/search`,
+    WECHAT_BIND: `${API_BASE_URL}/api/auth/wechat/bind`,
   },
   REPAIRS: {
     LIST: `${API_BASE_URL}/api/repairs`,
@@ -48,28 +53,6 @@ export const API = {
     REPAIR_PARTS: (repairId: string) => `${API_BASE_URL}/api/repairs/${repairId}/parts`,
   },
 };
-
-export async function apiRequest(url: string, options?: RequestInit): Promise<Response> {
-  const headers = {
-    'Content-Type': 'application/json',
-    ...options?.headers,
-  } as Record<string, string>;
-
-  if (options?.body instanceof FormData) {
-    delete headers['Content-Type'];
-  }
-
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP error! status: ${response.status}`);
-  }
-
-  return response;
-}
 
 export function getAuthHeaders(token: string | null): HeadersInit {
   return {

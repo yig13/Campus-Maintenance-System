@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { toast } from 'sonner';
 import { Eye, EyeOff, UserRound } from 'lucide-react';
@@ -7,8 +7,10 @@ import { API } from '../../lib/api';
 import { DORM_BUILDING_GROUPS } from '../shared/constants';
 
 export default function Signup() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const wechatPendingToken = (location.state as { wechatPendingToken?: string } | null)?.wechatPendingToken;
   const [form, setForm] = useState({
     name: '',
     password: '',
@@ -62,10 +64,21 @@ export default function Signup() {
           userId: form.userId.trim(),
           dormBuilding: form.dormBuilding,
           phone: form.phone.trim(),
+          ...(wechatPendingToken ? { wechatPendingToken } : {}),
         }),
       });
       const data = await res.json() as { status: string; message?: string; detail?: string };
       if (data.status === 'success') {
+        if (wechatPendingToken) {
+          const loginResponse = await fetch(API.AUTH.LOGIN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: form.userId.trim(), password: form.password }) });
+          const loginData = await loginResponse.json() as { status: string; token?: string; user?: { name: string } };
+          if (!loginResponse.ok || !loginData.token) throw new Error('账号已创建，请返回登录页使用微信登录');
+          login(loginData.token);
+          localStorage.setItem('userName', loginData.user?.name || '');
+          toast.success('注册并绑定微信成功');
+          navigate('/dashboard', { replace: true });
+          return;
+        }
         toast.success('注册成功，欢迎加入！');
         navigate('/login', { replace: true });
       } else {

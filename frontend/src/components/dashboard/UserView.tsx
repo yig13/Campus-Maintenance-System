@@ -9,7 +9,6 @@ import {
 import EvaluationModal from '../custom/EvaluationModal';
 import Pagination from '../custom/Pagination';
 import { Badge, SlaBadge } from '../shared/StatusBadge';
-import ConsumedPartsList from '../shared/ConsumedPartsList';
 import RepairDetailModal from '../shared/RepairDetailModal';
 import { compressImageForUpload } from '../../lib/imageCompression';
 import { formatRepairLocation } from '../../lib/repairLocation';
@@ -20,9 +19,8 @@ import {
 
 export default function UserView({ token }: { token: string | null }) {
   const { language, t } = useLanguage();
-  const [view, setView] = useState<'list' | 'new' | 'detail'>('list');
+  const [view, setView] = useState<'list' | 'new'>('list');
   const [requests, setRequests] = useState<RepairRequest[]>([]);
-  const [selected, setSelected] = useState<RepairRequest | null>(null);
   const [detailTarget, setDetailTarget] = useState<RepairRequest | null>(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -291,82 +289,6 @@ export default function UserView({ token }: { token: string | null }) {
             </div>
           </form>
         </div>
-      </div>
-    );
-  }
-
-  if (view === 'detail' && selected) {
-    return (
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center gap-3 mb-6">
-          <button onClick={() => setView('list')} className="text-muted-foreground hover:text-foreground">
-            <ChevronRight className="w-5 h-5 rotate-180" />
-          </button>
-          <h2 className="text-xl font-bold text-foreground">{language === 'zh' ? '报修详情' : 'Repair Details'}</h2>
-        </div>
-        <div className="bg-white rounded-2xl shadow-sm border border-border p-6 space-y-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-lg font-semibold text-foreground">{formatRepairLocation(selected.dormBuilding, selected.dormFloor, selected.dormRoom)}</p>
-              <p className="text-sm text-muted-foreground mt-0.5">{tCat(selected.category, t)}</p>
-            </div>
-            <div className="flex flex-col items-end gap-1">
-              <Badge label={tStatus(selected.status, t)} colorClass={STATUS_COLOR[selected.status]} />
-              <Badge label={tPriority(selected.priority, t)} colorClass={PRIORITY_COLOR[selected.priority]} />
-              <SlaBadge slaDueDate={selected.slaDueDate} status={selected.status} />
-            </div>
-          </div>
-          <div className="border-t border-border pt-4">
-            <p className="text-sm font-medium text-muted-foreground mb-1">{t('faultDescription')}</p>
-            <p className="text-foreground leading-relaxed">{selected.description}</p>
-          </div>
-          {selected.imageUrl && (
-            <div className="border-t border-border pt-4">
-              <p className="text-sm font-medium text-muted-foreground mb-2">{language === 'zh' ? '报修图片' : 'Repair Photos'}</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {selected.imageUrl.split(',').map((imgUrl, idx) => (
-                  <div key={idx} className="relative aspect-video rounded-xl overflow-hidden border border-border bg-muted flex items-center justify-center cursor-zoom-in">
-                    <img
-                      src={imgUrl.startsWith('http') || imgUrl.startsWith('data:') ? imgUrl : `${API.BASE}${imgUrl}`}
-                      alt={`报修图片 ${idx + 1}`}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
-                      onClick={() => window.open(imgUrl.startsWith('http') || imgUrl.startsWith('data:') ? imgUrl : `${API.BASE}${imgUrl}`, '_blank')}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {selected.adminNote && (
-            <div className="border-t border-border pt-4">
-              <p className="text-sm font-medium text-muted-foreground mb-1">{language === 'zh' ? '管理员备注' : 'Admin Note'}</p>
-              <p className="text-foreground">{selected.adminNote}</p>
-            </div>
-          )}
-          {selected.assignedToName && (
-            <div className="border-t border-border pt-4">
-              <p className="text-sm font-medium text-muted-foreground mb-1">{language === 'zh' ? '维修人员' : 'Repairman'}</p>
-              <p className="text-foreground">{selected.assignedToName}</p>
-            </div>
-          )}
-          <div className="border-t border-border pt-4 text-sm text-muted-foreground">
-            {language === 'zh' ? '提交时间：' : 'Submitted At: '}{new Date(selected.createdAt).toLocaleString(language === 'zh' ? 'zh-CN' : 'en-US')}
-          </div>
-
-          {/* 评价信息显示 */}
-          {selected.rating && selected.rating > 0 && (
-            <div className="border-t border-border pt-4">
-              <p className="text-sm font-semibold text-foreground mb-2">{language === 'zh' ? '服务评价' : 'Service Evaluation'}</p>
-              <div className="flex items-center gap-1 mb-2">
-                {[1,2,3,4,5].map((s) => (
-                  <Star key={s} className={`w-5 h-5 ${s <= selected.rating! ? 'text-yellow-400 fill-current' : 'text-gray-200'}`} />
-                ))}
-              </div>
-            </div>
-          )}
-          <ConsumedPartsList repairId={selected.id} token={token} status={selected.status} />
-        </div>
-
       </div>
     );
   }

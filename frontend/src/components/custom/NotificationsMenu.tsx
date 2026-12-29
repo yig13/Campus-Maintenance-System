@@ -35,7 +35,7 @@ export default function NotificationsMenu({ token }: { token: string | null }) {
       if (res.ok) {
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: 1 } : n));
       }
-    } catch (e) {
+    } catch {
       toast.error('操作失败');
     }
   };
@@ -47,7 +47,7 @@ export default function NotificationsMenu({ token }: { token: string | null }) {
         setNotifications(prev => prev.map(n => ({ ...n, isRead: 1 })));
         toast.success('全部标为已读');
       }
-    } catch (e) {
+    } catch {
       toast.error('操作失败');
     }
   };

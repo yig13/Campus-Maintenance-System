@@ -9,6 +9,23 @@ class SignupRequest(BaseModel):
     userId: str = Field(min_length=1, max_length=100)
     dormBuilding: str = Field(min_length=1, max_length=100)
     phone: str = Field(min_length=1, max_length=32)
+    wechatPendingToken: Optional[str] = Field(default=None, max_length=2048)
+
+
+class WechatCodeRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=512)
+    state: str = Field(min_length=1, max_length=512)
+
+
+class WechatBindRequest(BaseModel):
+    pendingToken: str = Field(min_length=1, max_length=2048)
+    userId: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class WechatSearchRequest(BaseModel):
+    pendingToken: str = Field(min_length=1, max_length=2048)
+    query: str = Field(min_length=1, max_length=100)
 
 
 class LoginRequest(BaseModel):

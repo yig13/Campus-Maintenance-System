@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 const Index = lazy(() => import('./pages/Index'));
 const Login = lazy(() => import('./components/custom/Login'));
 const Signup = lazy(() => import('./components/custom/Signup'));
+const WechatBind = lazy(() => import('./components/custom/WechatBind'));
 
 import { LanguageProvider } from './contexts/LanguageContext';
 
@@ -36,6 +37,7 @@ function AppRoutes() {
         path="/signup"
         element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Signup />}
       />
+      <Route path="/wechat/bind" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <WechatBind />} />
       {/* 控制台（已登录用户专属） */}
       <Route
         path="/dashboard"

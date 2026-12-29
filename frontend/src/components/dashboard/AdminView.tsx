@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { formatRepairLocation } from '../../lib/repairLocation';
 import { useAuth } from '../../contexts/AuthContext';
-import { translations } from '../../lib/i18n';
 import { RepairRequest, User, Stats, ApiResponse, PaginatedApiResponse } from '../../types';
 import { toast } from 'sonner';
 import {
@@ -23,7 +22,7 @@ const getVisibleRepairmanSkills = (skills?: string) =>
   (skills || '').split(',').filter((skill) => REPAIRMAN_SKILL_OPTIONS.some((option) => option === skill));
 import {
   ResponsiveContainer,
-  PieChart, Pie, Cell, Tooltip, Legend,
+  PieChart, Pie, Cell, Tooltip,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   LineChart, Line
 } from 'recharts';
